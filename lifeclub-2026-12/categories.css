@@ -29,9 +29,3 @@ html[data-theme=dark] [data-category="walk"]{--cat-bg:#354128;--cat-ink:#d7e9ae;
 html[data-theme=dark] [data-category="home"]{--cat-bg:#363c35;--cat-ink:#d7dfca;--cat-accent:#a5b095;--cat-muted:#bdc6b1}
 html[data-theme=dark] .monday{background:var(--paper)}
 html[data-theme=dark] .activity .desc,html[data-theme=dark] .picker-list .desc{color:var(--ink)}
-#sync-status{font-size:12px;color:var(--muted);margin:7px 0}
-#sync-status[data-tone=ok]{color:var(--accent)}
-#sync-status[data-tone=warn]{color:var(--orange)}
-#sync-actions{background:var(--cream);padding:10px;border-radius:10px;margin-bottom:8px}
-#sync-actions p{margin:0 0 7px;font-size:13px}
-#sync-actions .btn{font-size:12px;margin:3px;white-space:normal}
