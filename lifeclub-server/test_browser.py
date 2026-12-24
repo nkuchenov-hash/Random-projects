@@ -19,10 +19,15 @@ with tempfile.TemporaryDirectory() as tmp:
             mobile=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
             errors=[]
             for page in [desktop,mobile]:
-                page.on('pageerror',lambda e: errors.append(str(e)))
+                page.on('pageerror',lambda e: (errors.append(str(e)),print('PAGE ERROR',str(e),flush=True)))
+                page.on('console',lambda msg: print('CONSOLE',msg.text,flush=True) if msg.type=='error' else None)
                 page.goto(url)
                 page.wait_for_function("document.querySelector('#sync-status').textContent==='Общий план синхронизирован'")
             desktop.locator('[data-add="curl"]').click()
+            print('Desktop after click',desktop.evaluate("({status:document.querySelector('#sync-status').textContent, plan:state.sat, cache:localStorage.getItem('lifeclub-shared-sync-v1')})"),flush=True)
+            desktop.wait_for_function("document.querySelector('#sync-status').textContent==='Общий план синхронизирован'")
+            print('Server:',urllib.request.urlopen(api).read().decode(),flush=True)
+            print('Mobile:',mobile.evaluate("({status:document.querySelector('#sync-status').textContent, plan:state.sat, active:document.activeElement.outerHTML.slice(0,200), cache:localStorage.getItem('lifeclub-shared-sync-v1')})"),flush=True)
             mobile.wait_for_function("document.querySelector('[data-add=\"curl\"]').textContent.includes('В плане')")
             print('Chromium A -> Chromium B: OK')
             mobile.locator('[data-day="sun"]').click()
