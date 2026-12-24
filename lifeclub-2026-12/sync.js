@@ -29,9 +29,16 @@
   }
   function setConflict(r){
     conflict=r;dirty=true;persist();show('Конфликт изменений · сохранено на устройстве','warn');
-    actions('Другой участник изменил те же элементы. Ваш вариант не потерян. Сохраните его явно или примите общий план.',
-      [['Принять общий план',()=>{if(!confirm('Отказаться от своего конфликтующего варианта?'))return;acknowledge(conflict);conflict=null;dirty=false;apply(base);persist();actions();tick()}],
-      ['Сохранить мой вариант',()=>{if(!confirm('Ваш вариант заменит конфликтующие поля общего плана. Продолжить?'))return;const mine=shared(), old=base, remote=conflict.plan;const next=clone(remote);for(const d of ['sat','sun']){if(!equal(mine[d],old[d]))next[d]=mine[d];for(const k of ['start','end'])if(mine.times[d][k]!==old.times[d][k])next.times[d][k]=mine.times[d][k]}acknowledge(conflict);conflict=null;dirty=true;apply(next);persist();actions();tick()}]]);
+    actions('Другой участник изменил те же элементы. Выберите вариант для конфликтующих полей; остальные изменения объединятся.',
+      [['Принять общий вариант',()=>resolveConflict(false)],
+       ['Сохранить мой вариант',()=>resolveConflict(true)]]);
+  }
+  function resolveConflict(preferLocal){
+    if(!confirm(preferLocal?'Применить ваш вариант только к конфликтующим полям?':'Принять общий вариант только для конфликтующих полей?'))return;
+    const remote=conflict, mine=shared();let next;
+    try{next=delta(base,mine,remote.plan,preferLocal?'local':'remote')}
+    catch{show('Конфликт времени · исправьте время или примите общий план','warn');if(!preferLocal&&confirm('Принять весь общий план?'))next=remote.plan;else return}
+    acknowledge(remote);conflict=null;dirty=!equal(next,base);apply(next);persist();actions();tick()
   }
   async function fetchPlan(method='GET',body){
     const c=new AbortController(),timeout=setTimeout(()=>c.abort(),8000);
@@ -42,8 +49,8 @@
     }finally{clearTimeout(timeout)}
   }
   function isEditing(){return !!document.querySelector('.picker')||!!dragId||document.activeElement?.matches('[data-time], [data-duration],#search')}
-  function delta(from,to,remote){
-    const choose=(b,c,w)=>{if(equal(w,b))return c;if(equal(c,b)||equal(c,w))return w;throw new Error('conflict')};
+  function delta(from,to,remote,preference){
+    const choose=(b,c,w)=>{if(equal(w,b))return c;if(equal(c,b)||equal(c,w))return w;if(preference==='local')return w;if(preference==='remote')return c;throw new Error('conflict')};
     const next=clone(remote);
     for(const d of ['sat','sun']){
       const [b,c,w]=[from[d],remote[d],to[d]].map(a=>new Map(a.map(x=>[x.id,x.dur])));
