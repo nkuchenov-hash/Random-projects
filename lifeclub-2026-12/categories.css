@@ -13,7 +13,7 @@
 [data-category="drive"]{--cat-bg:#e8edf1;--cat-ink:#3b5365;--cat-accent:#849db0;--cat-muted:#506777}
 [data-category="speed"]{--cat-bg:#fce5e2;--cat-ink:#8a352e;--cat-accent:#d66c5f;--cat-muted:#91584f}
 [data-category="snow"]{--cat-bg:#dff1fc;--cat-ink:#215d86;--cat-accent:#5caddc;--cat-muted:#446a85}
-[data-category="animals"]{--cat-bg:#f4eadb;--cat-ink:#785123;--cat-accent:#b58d50;--cat-muted:#826540}
+[data-category="animals"]{--cat-bg:#f9e3f0;--cat-ink:#873e6b;--cat-accent:#c66fa5;--cat-muted:#885e78}
 [data-category="experience"]{--cat-bg:#f9e3f0;--cat-ink:#873e6b;--cat-accent:#c66fa5;--cat-muted:#885e78}
 [data-category="walk"]{--cat-bg:#e8f3d9;--cat-ink:#536b25;--cat-accent:#93b95d;--cat-muted:#657746}
 [data-category="home"]{--cat-bg:#e9e9e2;--cat-ink:#545a48;--cat-accent:#929981;--cat-muted:#636857}
@@ -23,7 +23,7 @@ html[data-theme=dark] [data-category="game"]{--cat-bg:#382e50;--cat-ink:#e0d1ff;
 html[data-theme=dark] [data-category="drive"]{--cat-bg:#2c3842;--cat-ink:#c2d7e7;--cat-accent:#91abc1;--cat-muted:#afc3d3}
 html[data-theme=dark] [data-category="speed"]{--cat-bg:#4c2b2a;--cat-ink:#ffc7be;--cat-accent:#eb897b;--cat-muted:#e0ada5}
 html[data-theme=dark] [data-category="snow"]{--cat-bg:#253e50;--cat-ink:#b8e3ff;--cat-accent:#6fbbef;--cat-muted:#a8cede}
-html[data-theme=dark] [data-category="animals"]{--cat-bg:#443727;--cat-ink:#efd4a7;--cat-accent:#c5a36b;--cat-muted:#d2ba92}
+html[data-theme=dark] [data-category="animals"]{--cat-bg:#482b40;--cat-ink:#f7c7e6;--cat-accent:#e194c5;--cat-muted:#d4abcd}
 html[data-theme=dark] [data-category="experience"]{--cat-bg:#482b40;--cat-ink:#f7c7e6;--cat-accent:#e194c5;--cat-muted:#d4abcd}
 html[data-theme=dark] [data-category="walk"]{--cat-bg:#354128;--cat-ink:#d7e9ae;--cat-accent:#a8cb6d;--cat-muted:#bbcd9c}
 html[data-theme=dark] [data-category="home"]{--cat-bg:#363c35;--cat-ink:#d7dfca;--cat-accent:#a5b095;--cat-muted:#bdc6b1}
