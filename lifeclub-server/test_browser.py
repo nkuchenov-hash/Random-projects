@@ -15,7 +15,8 @@ with tempfile.TemporaryDirectory() as tmp:
             try:server();break
             except OSError:time.sleep(.1)
         with sync_playwright() as p:
-            a=p.chromium.launch();b=p.chromium.launch()
+            opts={'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}
+            a=p.chromium.launch(**opts);b=p.chromium.launch(**opts)
             desktop=a.new_page(viewport={'width':1280,'height':900})
             mobile=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
             errors=[]
@@ -26,22 +27,45 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert page.evaluate("plan('sat').rows.find(r=>r.name==='Заселение и разложить вещи').s===1020")
                 assert page.evaluate("plan('sun').rows.filter(r=>r.type==='act').length===1 && plan('sun').rows.find(r=>r.name==='Обед').s===840")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-            desktop.locator('[data-edit="sno"]').click()
-            desktop.locator('[data-duration="sno"]').select_option('90')
-            desktop.wait_for_function("state.sat[0].dur===90")
+            def edit(page,key,n,touch=False):
+                row=page.locator('[data-row-key="'+key+'"] .tl-title')
+                (row.tap if touch else row.click)()
+                page.locator('.duration-dialog input').fill(str(n))
+                page.locator('.duration-dialog button[type=submit]').click()
+            edit(desktop,'sat:act:sno',90)
             synced(desktop)
             mobile.wait_for_function("state.sat[0].dur===90",timeout=25000)
-            assert desktop.evaluate("plan('sat').rows.find(r=>r.item?.id==='sno').item.dur===90")
-            desktop.locator('[data-edit="sno"]').click() if not desktop.locator('[data-move="sno,1"]').is_visible() else None
-            desktop.locator('[data-move="sno,1"]').click()
-            synced(desktop)
-            mobile.wait_for_function("state.sat[1].id==='sno'",timeout=25000)
-            # Touch-friendly handle works with pointer events on mobile.
-            source=mobile.locator('[data-handle="sno"]');source.scroll_into_view_if_needed()
-            # Up/down is also available on mobile; test reverse order through visible controls.
-            mobile.locator('[data-edit="sno"]').click()
-            mobile.locator('[data-move="sno,-1"]').click()
-            synced(mobile);desktop.wait_for_function("state.sat[0].id==='sno'",timeout=25000)
+            edit(mobile,'sat:checkin',45,True)
+            synced(mobile)
+            desktop.wait_for_function("state.durations['sat:checkin']===45",timeout=25000)
+            assert desktop.evaluate("plan('sat').rows.find(r=>r.key==='sat:checkin').s===1020 && plan('sat').rows.find(r=>r.key==='sat:checkin').e===1065")
+            # Real touch events via CDP: hold, drag, release.
+            source=mobile.locator('[data-row-key="sat:act:sno"]')
+            dest=mobile.locator('[data-row-key="sat:act:davfood"]')
+            mobile.evaluate("document.querySelector('[data-row-key=\\\"sat:act:sno\\\"]').scrollIntoView({block:'center'})")
+            source.scroll_into_view_if_needed()
+            # Use two visible late-evening cards if the preceding activity is far from the target.
+            def center(locator):
+                box=locator.bounding_box()
+                return {'x':box['x']+35,'y':box['y']+min(25,box['height']/2)}
+            # Bring both adjacent evening cards into the viewport.
+            source=mobile.locator('[data-row-key="sat:dinner"]')
+            dest=mobile.locator('[data-row-key="sat:sauna"]')
+            mobile.evaluate("document.querySelector('[data-row-key=\\\"sat:dinner\\\"]').scrollIntoView({block:'center'})")
+            mobile.wait_for_timeout(250)
+            start=center(source);end=center(dest)
+            cdp=mobile.context.new_cdp_session(mobile)
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[start]})
+            mobile.wait_for_timeout(380)
+            assert source.evaluate("e=>e.classList.contains('dragging')")
+            for i in range(1,7):
+                xy={k:start[k]+(end[k]-start[k])*i/6 for k in ('x','y')}
+                cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[xy]})
+                mobile.wait_for_timeout(40)
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            synced(mobile);desktop.wait_for_function("plan('sat').rows.findIndex(r=>r.key==='sat:sauna')<plan('sat').rows.findIndex(r=>r.key==='sat:dinner')",timeout=25000)
+            mobile.locator('[data-remove-row="sat:film"]').tap()
+            synced(mobile);desktop.wait_for_function("!plan('sat').rows.some(r=>r.key==='sat:film')",timeout=25000)
             for page in [desktop,mobile]:page.locator('[data-day="sun"]').click()
             mobile.locator('[data-time="end"]').select_option('15:00')
             mobile.locator('[data-day="sun"]').click() # release time input focus
@@ -54,8 +78,8 @@ with tempfile.TemporaryDirectory() as tmp:
             for page in [desktop,mobile]:page.locator('[data-day="sat"]').click();synced(page)
             # Both browsers change the same field while disconnected.
             mobile.context.set_offline(True)
-            mobile.locator('[data-edit="sno"]').click();mobile.locator('[data-duration="sno"]').select_option('120')
-            desktop.locator('[data-edit="sno"]').click();desktop.locator('[data-duration="sno"]').select_option('75')
+            edit(mobile,'sat:act:sno',120,True)
+            edit(desktop,'sat:act:sno',75)
             synced(desktop);mobile.context.set_offline(False)
             mobile.wait_for_function("document.querySelector('#sync-status').textContent.includes('Конфликт изменений')",timeout=30000)
             assert server()['plan']['sat'][0]['dur']==75

@@ -4,10 +4,11 @@
   const api = localHost ? 'http://127.0.0.1:18642/api/lifeclub-2026-12' :
     'https://lifeclub.137-22-146-109.sslip.io/api/lifeclub-2026-12';
   const key='lifeclub-shared-sync-v4';
-  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
   const clone=x=>JSON.parse(JSON.stringify(x));
-  const shared=()=>clone({sat:state.sat,sun:state.sun,times:state.times});
-  const defaults=()=>{const p=initial();return {sat:p.sat,sun:p.sun,times:p.times}};
+  const shared=()=>clone({sat:state.sat,sun:state.sun,times:state.times,durations:state.durations||{}});
+  const defaults=()=>{const p=initial();return {sat:p.sat,sun:p.sun,times:p.times,durations:p.durations||{}}};
   let cache={};try{cache=JSON.parse(localStorage.getItem(key))||{}}catch{}
   let base=cache.base||null, revision=Number.isInteger(cache.revision)?cache.revision:null;
   let previous=shared(), dirty=!!cache.pending, busy=false, applying=false, conflict=null, localDraft=cache.localDraft||null;
@@ -18,7 +19,7 @@
   function show(text,tone='neutral'){status.textContent=text;status.dataset.tone=tone;document.getElementById('saved').textContent=text}
   function apply(p){
     if(equal(shared(),p)){previous=shared();return;}
-    applying=true; state.sat=clone(p.sat);state.sun=clone(p.sun);state.times=clone(p.times);
+    applying=true; state.sat=clone(p.sat);state.sun=clone(p.sun);state.times=clone(p.times);state.durations=clone(p.durations||{});
     previous=shared();render();applying=false;
   }
   function acknowledge(r){base=clone(r.plan);revision=r.revision;persist()}
@@ -46,10 +47,11 @@
     try{const res=await fetch(api,{method,signal:c.signal,credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
       if(!res.ok&&res.status!==409)throw new Error('HTTP '+res.status);
       const data=await res.json();if(!Number.isInteger(data.revision)||!data.plan||!Array.isArray(data.plan.sat)||!Array.isArray(data.plan.sun))throw new Error('invalid response');
+      data.plan.durations ||= {};
       return {data,status:res.status}
     }finally{clearTimeout(timeout)}
   }
-  function isEditing(){return !!document.querySelector('.picker')||!!dragId||!!pointerDrag||document.activeElement?.matches('[data-time], [data-duration],#search')}
+  function isEditing(){return !!document.querySelector('.picker')||!!dragId||!!pointerDrag||!!hold||!!document.querySelector('.duration-dialog[open]')||document.activeElement?.matches('[data-time], [data-duration],#search')}
   function delta(from,to,remote,preference){
     const choose=(b,c,w)=>{if(equal(w,b))return c;if(equal(c,b)||equal(c,w))return w;if(preference==='local')return w;if(preference==='remote')return c;throw new Error('conflict')};
     const next=clone(remote);
@@ -72,7 +74,7 @@
       next[d]=result.map(id=>({id,dur:merged.get(id)}));
       for(const k of ['start','end'])next.times[d][k]=choose(from.times[d][k],remote.times[d][k],to.times[d][k]);
       if(next.times[d].start>=next.times[d].end)throw new Error('conflict')
-    }return next
+    }next.durations={};const maps=[from,remote,to].map(p=>p.durations||{});for(const k of new Set(maps.flatMap(m=>Object.keys(m)))){const v=choose(...maps.map(m=>m[k]));if(v!==undefined)next.durations[k]=v}return next
   }
   function offerDraft(){
     if(!localDraft)return;
@@ -85,7 +87,7 @@
     busy=true;
     try{
       if(revision===null){
-        const {data}=await fetchPlan();const mine=shared();acknowledge(data);
+        const {data}=await fetchPlan();if(isEditing())return;const mine=shared();acknowledge(data);
         if(legacy||dirty){
           // A v3 local-only draft requires explicit import; don't silently replace shared edits.
           localDraft=clone(mine);dirty=false;persist();apply(data.plan);offerDraft();

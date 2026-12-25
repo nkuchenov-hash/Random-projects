@@ -42,6 +42,20 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.update(r['revision'],p)[0],200)
         p['sun'].append({'id':'bowl','dur':60})
         self.assertEqual(self.update(r['revision']+1,p)[0],400)
+    def test_generated_durations(self):
+        p=copy.deepcopy(server.DEFAULT);q=copy.deepcopy(p)
+        p['durations']={'sat:checkin':45};q['durations']={'sun:sauna':75}
+        self.assertEqual(self.update(0,p)[0],200)
+        s,r=self.update(0,q);self.assertEqual(s,200)
+        self.assertEqual(r['plan']['durations'],{'sat:checkin':45,'sun:sauna':75})
+        p=copy.deepcopy(r['plan']);q=copy.deepcopy(p)
+        p['durations']['sat:checkin']=90;q['durations']['sat:checkin']=30
+        self.assertEqual(self.update(r['revision'],p)[0],200)
+        self.assertEqual(self.update(r['revision'],q)[0],409)
+        old=copy.deepcopy(server.DEFAULT)
+        old['sat'][0]['dur']=75
+        s,r=self.update(0,old);self.assertEqual(s,200)
+        self.assertEqual(r['plan']['durations']['sat:checkin'],90)
     def test_exact_checkin(self):
         p=copy.deepcopy(server.DEFAULT);p['times']['sat']['end']='18:00'
         self.assertEqual(self.update(0,p)[0],400)

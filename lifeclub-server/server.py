@@ -26,7 +26,9 @@ def get(db):
     n,p=db.execute("SELECT revision,payload FROM plan WHERE id=1").fetchone()
     return {"revision":n,"plan":json.loads(p)}
 def valid(p):
-    if not isinstance(p,dict) or set(p)!={"sat","sun","times"} or not isinstance(p["times"],dict) or set(p["times"])!={"sat","sun"}: return False
+    if not isinstance(p,dict) or not {"sat","sun","times"}<=set(p)<={"sat","sun","times","durations"} or not isinstance(p["times"],dict) or set(p["times"])!={"sat","sun"}: return False
+    durations=p.get("durations",{})
+    if not isinstance(durations,dict) or len(durations)>200 or any(not isinstance(k,str) or not re.fullmatch(r"(?:sat|sun|mon):[a-z0-9:-]{1,70}",k) or type(v)!=int or not 0<=v<=720 or (k=="sat:checkin" and v==0) for k,v in durations.items()):return False
     for d in ("sat","sun"):
         a=p[d]
         if not isinstance(a,list) or len(a)>len(ACTIVITIES):return False
@@ -82,6 +84,14 @@ def merge(base,current,want):
         for k in ("start","end"):
             try:out["times"][d][k]=scalar(base["times"][d][k],current["times"][d][k],want["times"][d][k])
             except Conflict:conflicts.append("times."+d+"."+k)
+    if "durations" in want:
+        b,c,w=(p.get("durations",{}) for p in (base,current,want))
+        out["durations"]={}
+        for k in set(b)|set(c)|set(w):
+            try:
+                v=scalar(b.get(k),c.get(k),w.get(k))
+                if v is not None:out["durations"][k]=v
+            except Conflict:conflicts.append("durations."+k)
     if not valid(out): conflicts.append("times")
     return out,conflicts
 def update(db,req):
@@ -110,6 +120,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type","application/json; charset=utf-8")
         self.send_header("Cache-Control","no-store")
+        self.send_header("X-Lifeclub-Schema","5")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Vary","Origin")
         if self.allowed() and self.headers.get("Origin"):
