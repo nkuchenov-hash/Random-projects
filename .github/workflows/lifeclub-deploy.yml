@@ -1,0 +1,47 @@
+name: Deploy isolated Lifeclub API
+on:
+  push:
+    branches: [main]
+    paths: ['lifeclub-server/server.py','lifeclub-server/seed.json','lifeclub-server/install.sh','.github/workflows/lifeclub-deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lifeclub-api-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd lifeclub-server && python -m unittest -v test_sync
+      - name: Deploy separate service
+        env:
+          SSH_KEY: ${{ secrets.LIFECLUB_SSH_PRIVATE_KEY || secrets.VPS_SSH_KEY || secrets.SSH_PRIVATE_KEY }}
+          SSH_USER: ${{ secrets.LIFECLUB_SSH_USER || secrets.VPS_SSH_USER || secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.LIFECLUB_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SSH_KEY" || -z "$SSH_KNOWN_HOSTS" ]]; then
+            echo "::error::This repository needs dedicated SSH deployment credentials and trusted host key (LIFECLUB_SSH_PRIVATE_KEY, LIFECLUB_SSH_KNOWN_HOSTS)."
+            exit 1
+          fi
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          user=${SSH_USER:-root}
+          host=137.22.146.109
+          args=(-i "$dir/key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts")
+          remote=$(ssh "${args[@]}" "$user@$host" 'mktemp -d /tmp/lifeclub-deploy.XXXXXX')
+          [[ "$remote" =~ ^/tmp/lifeclub-deploy\.[[:alnum:]]+$ ]]
+          scp "${args[@]}" lifeclub-server/{server.py,seed.json,install.sh} "$user@$host:$remote/"
+          ssh "${args[@]}" "$user@$host" "cd '$remote' && if [ \$(id -u) -eq 0 ]; then bash install.sh; else sudo -n bash install.sh; fi; code=\$?; rm -rf '$remote'; exit \$code"
+      - name: Public HTTPS health
+        run: |
+          for i in {1..20}; do
+            if curl -fsS --max-time 10 https://lifeclub.137-22-146-109.sslip.io/api/lifeclub-2026-12 | python -c 'import json,sys; p=json.load(sys.stdin); assert isinstance(p["revision"],int) and "sat" in p["plan"]'; then exit 0; fi
+            sleep 5
+          done
+          exit 1

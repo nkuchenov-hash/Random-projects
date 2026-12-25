@@ -1,0 +1,99 @@
+{
+  "activities": [
+    "curl",
+    "kart",
+    "icekart",
+    "bowl",
+    "skates",
+    "sim",
+    "museum",
+    "drivecourse",
+    "sno",
+    "quad",
+    "pit",
+    "horse",
+    "deer",
+    "zoo",
+    "sleigh",
+    "billiard",
+    "paint",
+    "rope",
+    "tube",
+    "ski",
+    "skateRent",
+    "quiz",
+    "davfood",
+    "radsno",
+    "radquad",
+    "radrope",
+    "radpaint",
+    "radspa",
+    "radhorse",
+    "radfood",
+    "razchurch",
+    "soschurch",
+    "loslaser",
+    "lospaint",
+    "igbill",
+    "tabletennis",
+    "arcade",
+    "igski",
+    "zip",
+    "igspa",
+    "igfood",
+    "favor",
+    "goldski",
+    "goldquad",
+    "snowski",
+    "redski",
+    "redtube",
+    "war",
+    "redrink",
+    "redtrail",
+    "redshore",
+    "michwalk",
+    "borwalk",
+    "damwalk",
+    "ridgewalk",
+    "barnwalk",
+    "vartwalk"
+  ],
+  "food": [
+    "davfood",
+    "radfood",
+    "igfood",
+    "favor"
+  ],
+  "plan": {
+    "sat": [
+      {
+        "id": "sno",
+        "dur": 60
+      },
+      {
+        "id": "davfood",
+        "dur": 60
+      },
+      {
+        "id": "deer",
+        "dur": 60
+      }
+    ],
+    "sun": [
+      {
+        "id": "vartwalk",
+        "dur": 90
+      }
+    ],
+    "times": {
+      "sat": {
+        "start": "13:00",
+        "end": "17:00"
+      },
+      "sun": {
+        "start": "11:30",
+        "end": "14:00"
+      }
+    }
+  }
+}
