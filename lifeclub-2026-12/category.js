@@ -1,4 +1,4 @@
-const CATEGORY_DEFS={food:[0xf444,'Еда'],chill:[0xf3c5,'Отдых'],game:[0xf451,'Игры'],drive:[0xf849,'Переезд'],speed:[0xf849,'Скорость'],snow:[0xf893,'На снегу'],animals:[0xe052,'Животные'],experience:[0xeb34,'Впечатления'],walk:[0xf088,'Прогулки'],home:[0xf481,'Сборы и заселение']};
+const CATEGORY_DEFS={food:[0xf448,'Еда'],chill:[0xf3c5,'Отдых'],game:[0xf455,'Игры'],drive:[0xf861,'Переезд'],speed:[0xf4d2,'Скорость'],snow:[0xf8ab,'На снегу'],animals:[0xf0801,'Животные'],experience:[0xeb3d,'Впечатления'],walk:[0xf088,'Прогулки'],home:[0xf488,'Сборы и заселение']};
 function rowCategory(r){
   if(r.type==='trip')return 'drive';
   if(r.a)return ({'Еда':'food','Отдых':'chill','Игры':'game','Скорость':'speed','На снегу':'snow','Животные':'animals','Впечатления':'experience','Прогулки':'walk'})[r.a.cat]||'experience';
